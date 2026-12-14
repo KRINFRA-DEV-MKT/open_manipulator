@@ -86,4 +86,18 @@ ros2 launch open_manipulator_bringup omx_l_leader_ai.launch.py
 
 *`ls /dev/video*` 결과. 이 장비에서는 카메라 하나에 `/dev/video0`과 `/dev/video1`이 함께 보입니다.*
 
-카메라만 확인할 때는 `./isaaclab/run.sh deploy-view --camera /dev/video0`(RViz 표시, `--no_rviz`면 발행만)을, 실물 관측을 Isaac에서 볼 때는 `./isaaclab/run.sh deploy-view --kit --camera /dev/video0`을 사용합니다. `/dev/video0`이 항상 손목 카메라는 아니므로 `ls -al /dev/video*`로 먼저 확인합니다. 이 화면은 실측 관절을 표시하는 뷰어입니다. 같은 화면에서 보인다는 이유로 가상 물리나 정책 성공률까지 검증된 것은 아닙니다.
+카메라 뷰어는 컨테이너가 아니라 **호스트 터미널**에서 실행합니다. 호스트의 ROS와 `~/isaacsim`을 사용하므로 컨테이너 안에서는 동작하지 않습니다. `/dev/video0`이 항상 손목 카메라는 아니므로 `ls -al /dev/video*`로 먼저 확인합니다.
+
+```bash
+# 호스트 터미널
+cd ~/open_manipulator
+ls -al /dev/video*
+
+# 카메라만 확인: RViz 표시 (--no_rviz를 붙이면 토픽 발행만)
+./isaaclab/run.sh deploy-view --camera /dev/video0
+
+# 실물 관측을 Isaac에서 확인
+./isaaclab/run.sh deploy-view --kit --camera /dev/video0
+```
+
+두 `deploy-view` 명령은 둘 중 하나만 실행합니다. 이 화면은 실측 관절을 표시하는 뷰어입니다. 같은 화면에서 보인다는 이유로 가상 물리나 정책 성공률까지 검증된 것은 아닙니다.
