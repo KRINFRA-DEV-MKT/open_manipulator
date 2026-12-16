@@ -1,5 +1,7 @@
 # OMX Isaac Lab 시연 수집 및 리플레이
 
+사람 조작 없이 IL·RL·SmolVLA를 학습하고 평가하려면 [자동 학습 및 교육용 체크포인트](checkpoints/README.md)를 참고하세요.
+
 **Monami 153 펜 리프트의 실제 Leader TeleOp 수집·리플레이·모방학습·정책 평가는
 [PEN_LIFT_IL.md](PEN_LIFT_IL.md)를 참고하세요.** 기존 학습 결과와 전체 동작 예측 모델의 학습 명령도 포함합니다. 아래는 기본 큐브 장면의 사용법입니다.
 

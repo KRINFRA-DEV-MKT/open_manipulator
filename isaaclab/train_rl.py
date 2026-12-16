@@ -24,6 +24,8 @@ def arguments():
     inputs.add_argument("--bc_checkpoint", type=Path, help="Start a new residual policy from visual BC")
     inputs.add_argument("--checkpoint", type=Path, help="Evaluate or resume a saved residual PPO checkpoint")
     parser.add_argument("--output", type=Path, default=None)
+    parser.add_argument("--usd", type=Path, help="Local robot USD for a relocated checkpoint")
+    parser.add_argument("--pen_usd", type=Path, help="Local pen USD for a relocated checkpoint")
     parser.add_argument("--iterations", type=int, default=200, help="Additional PPO updates")
     parser.add_argument("--rollout_steps", type=int, default=256)
     parser.add_argument("--ppo_epochs", type=int, default=4)
@@ -113,6 +115,7 @@ def load_inputs(args, parser):
     seed = args.seed
     jitter_overrides = {key: getattr(args, key) if getattr(args, key) is not None else saved_config.get(key)
                         for key in ("position_jitter", "yaw_jitter")}
+    pen_override = args.pen_usd
     restore_task_options(args, bc["scene_metadata"])
     args.seed = seed
     for key, value in jitter_overrides.items():
@@ -122,7 +125,8 @@ def load_inputs(args, parser):
             setattr(args, key, value)
     for key in ("control_hz", "physics_hz", "width", "height"):
         setattr(args, key, bc["scene_metadata"][key])
-    args.usd = Path(bc["scene_metadata"]["usd"])
+    args.pen_usd = pen_override or args.pen_usd
+    args.usd = args.usd or Path(bc["scene_metadata"]["usd"])
     args.rgb = args.enable_cameras = True
     args.episode_steps = max(1, math.ceil(args.episode_seconds * args.control_hz))
     return bc, references, saved, {"input": str(path), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
