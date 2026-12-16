@@ -212,105 +212,210 @@ Topic Name을 `/isaac/joint_command`로 설정하고, Articulation Controller에
 ros2 topic echo /isaac/joint_command --once
 ```
 
-## Isaac Lab 시연 데이터 수집 및 리플레이
+## 교육장 실습 전 확인 사항
 
-호스트의 `~/isaacsim`과 `~/IsaacLab`을 사용합니다. uv나 별도 가상환경은 필요하지 않습니다.
-Teleoperation을 실행한 상태에서, 새 호스트 터미널 두 개를 사용합니다.
+**교육장 PC에는 좌석별 ROS_DOMAIN_ID가 미리 할당되어 있습니다.** 앞에서 사용한 `39`는 저장소의 일반 설정 예시입니다. 교육장에서는 앞쪽 Teleoperation과 Isaac Sim 실습을 포함해 아래 번호를 사용하세요.
+
+| 자리 | ROS_DOMAIN_ID |
+| --- | --- |
+| 강사 | `0` |
+| 교육생 1번 ~ 10번 | 자리 번호와 동일한 `1` ~ `10` |
+
+예를 들어 4번 자리에서는 호스트, Docker 컨테이너, 카메라 노드, ROS 중계와 Isaac Sim의 ROS Domain ID를 모두 `4`로 맞춥니다. **각 ROS 터미널에서 노드를 시작하기 전에** 확인하세요.
 
 ```bash
-# 호스트 터미널 1: Leader 명령 중계
-cd ~/open_manipulator
-export ROS_DOMAIN_ID=39
+echo "$ROS_DOMAIN_ID"
+echo "$RMW_IMPLEMENTATION"
+```
+
+저장소의 Docker Compose 기본값은 `39`이므로 컨테이너를 새로 만들면 다시 확인하세요.
+값이 비어 있거나 다르면 해당 터미널에서 다음과 같이 설정합니다. 아래 `4`는 본인 자리 번호로 바꾸세요.
+
+```bash
+export ROS_DOMAIN_ID=4
 export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
-./isaaclab/run.sh relay
+ros2 daemon stop
+ros2 topic list
 ```
 
+변경은 현재 셸에서 새로 시작한 프로세스에 적용됩니다. 이미 실행 중인 노드는 종료하고 올바른 설정으로 다시 실행하세요. ROS를 사용하지 않는 아래 IL·RL 시뮬레이션은 도메인 설정 없이 실행할 수 있습니다.
+
+## Leader 또는 Follower만 실행하기
+
+앞의 USB 포트 설정과 빌드를 마친 후 호스트에서 컨테이너에 진입합니다.
+
 ```bash
-# 호스트 터미널 2: Isaac Lab 장면 실행 및 손목 카메라 포함 데이터 수집
 cd ~/open_manipulator
-./isaaclab/run.sh record --viz kit --rgb
+./docker/container.sh enter
 ```
 
-수집 터미널에 `r` + Enter로 녹화를 시작하고, `s` + Enter로 성공 시연을 저장합니다.
-`f`는 실패 저장, `d`는 버리기, `reset`은 장면 초기화, `q`는 종료입니다.
-데이터는 `isaaclab/datasets/`에 저장됩니다.
+컨테이너에서 좌석별 도메인을 확인하고 **아래 두 명령 중 하나만** 실행합니다.
+같은 USB 포트를 사용하는 Teleoperation(`omx_ai.launch.py`)이나 Docker의 Follower bringup 서비스가 이미 실행 중이면 먼저 종료하세요.
+
+### Follower만 실행
+
+Follower 보드만 연결하고 `omx_f_follower_ai.launch.py`의 `port_name`을 확인합니다.
 
 ```bash
-# 저장한 파일 경로로 변경해 리플레이
-./isaaclab/run.sh replay --dataset isaaclab/datasets/파일명.hdf5 --viz kit
+ros2 launch open_manipulator_bringup omx_f_follower_ai.launch.py
 ```
 
-이 방식에서는 위의 `trajectory_to_isaac.py`를 추가로 실행할 필요가 없습니다.
-설정과 데이터 구조, 명령 리플레이는 [Isaac Lab 가이드](isaaclab/README.md)를 참고하세요.
+### Leader만 실행
 
-## Monami 153 펜 리프트 학습
-
-저장소의 `monami_153.usda`를 사용해 펜 접근·집기·리프트까지 수집하고 학습할 수 있습니다.
-위의 ROS 중계를 실행한 상태에서, 새 호스트 터미널에서 시작합니다.
+Leader 보드만 연결하고 `omx_l_leader_ai.launch.py`의 `port_name`을 확인합니다.
+실제 Follower 없이 Leader로 Isaac Lab 시연을 수집할 때 이 방식을 사용합니다.
 
 ```bash
-./isaaclab/run.sh record --task pen_lift --input_source udp \
+ros2 launch open_manipulator_bringup omx_l_leader_ai.launch.py
+```
+
+실행 터미널을 유지합니다. 같은 도메인의 다른 컨테이너 터미널에서 다음 명령으로 Leader 메시지를 확인할 수 있습니다.
+
+```bash
+ros2 topic echo /leader/joint_trajectory --once
+```
+
+## USB 카메라 찾기 및 Camera Node 실행
+
+Isaac Lab의 가상 손목 RGB 카메라만 사용할 때는 이 절을 건너뜁니다.
+
+### 1. 호스트에서 카메라 장치 확인
+
+```bash
+# v4l2-ctl이 없을 때만 설치
+command -v v4l2-ctl || sudo apt install v4l-utils
+
+v4l2-ctl --list-devices
+ls -l /dev/v4l/by-id/
+```
+
+카메라가 여러 대라면 대상 USB 카메라를 뽑기 전과 다시 연결한 후의 목록을 비교합니다.
+예를 들어 손목 카메라 이름 아래에 `/dev/video4`, `/dev/video5`가 함께 나오면 각각 지원하는 영상 형식을 확인합니다.
+
+```bash
+v4l2-ctl -d /dev/video4 --list-formats-ext
+v4l2-ctl -d /dev/video5 --list-formats-ext
+```
+
+`MJPG`, `YUYV` 등의 영상 형식과 해상도가 표시되는 캡처 장치를 선택하세요.
+메타데이터 전용 장치는 제외합니다. 재연결하면 번호가 바뀔 수 있습니다.
+
+### 2. 컨테이너에서 카메라 노드 실행
+
+좌석별 도메인을 확인한 뒤 선택한 장치가 컨테이너에서도 보이는지 확인합니다.
+다음은 영상 장치가 `/dev/video4`인 경우입니다.
+
+```bash
+ls -l /dev/video4
+ros2 launch open_manipulator_bringup camera_usb_cam.launch.py \
+  name:=camera1 video_device:=/dev/video4
+```
+
+`video_device`를 생략하면 기본값은 `/dev/video0`입니다. 같은 도메인의 다른 컨테이너 터미널에서 영상 수신 주파수를 확인하고 `Ctrl+C`로 확인을 마칩니다.
+
+```bash
+ros2 topic hz /camera1/image_raw
+```
+
+## Isaac Lab 펜 리프트 실습
+
+호스트에 설치한 `~/isaacsim`과 `~/IsaacLab`을 사용합니다. 아래 명령은 **호스트의 저장소 루트**에서 실행하세요.
+
+| 실습 목적 | 시작 단계 | 실물 장비 |
+| --- | --- | --- |
+| 교육용 모델 실행 및 비교 | [배포 체크포인트 실행](#배포-체크포인트-실행) | 없음 |
+| 시연 생성부터 IL·RL 학습까지 | [자동 시연과 IL·RL 학습](#자동-시연과-ilrl-학습) | 없음 |
+| 직접 조작한 시연 녹화 | [Leader로 시연 수집](#leader로-시연-수집) | Leader |
+
+### 배포 체크포인트 실행
+
+먼저 IL 정책이 손목 RGB와 관절 상태를 이용해 펜을 집는 과정을 확인합니다.
+
+```bash
+cd ~/open_manipulator
+./isaaclab/run.sh policy --checkpoint isaaclab/checkpoints/pen_il.pt \
+  --usd open_manipulator_description/urdf/omx_f/omx_f/omx_f.usda \
+  --pen_usd monami_153.usda --episodes 5 --seed 3000 --viz kit
+```
+
+다음으로 동일한 초기 상태에서 모방학습(BC)과 강화학습 보정을 추가한 정책(BC+PPO)을 비교합니다.
+`pen_rl.pt`에는 기준 BC 모델도 들어 있습니다. 화면 없이 평가하려면 `--viz none`을 사용하세요.
+
+```bash
+./isaaclab/run.sh rl --mode evaluate --checkpoint isaaclab/checkpoints/pen_rl.pt \
+  --usd open_manipulator_description/urdf/omx_f/omx_f/omx_f.usda \
+  --pen_usd monami_153.usda --eval_episodes 5 --eval_seed 2000 --viz kit
+```
+
+펜 최저점이 작업면에서 3 cm 이상 올라가고 양쪽 손가락 접촉과 수직 속도 조건이 0.5초 유지되면 성공입니다.
+고정 시작 자세와 펜 위치 XY ±4 mm, yaw ±0.04 rad 범위에서 두 정책 모두 비교 평가 5회 중 5회 성공했습니다.
+PPO의 성능 향상이나 실물 로봇에서의 성공은 확인되지 않았습니다. [평가 기록 및 체크포인트 설명](isaaclab/checkpoints/README.md)을 참고하세요.
+
+### 자동 시연과 IL·RL 학습
+
+같은 호스트 터미널에서 순서대로 실행합니다. 새 실험을 시작할 때는 `RUN_ID`를 새 이름으로 바꾸세요.
+
+```bash
+cd ~/open_manipulator
+export RUN_ID=class01
+./isaaclab/pen_auto.sh expert   # 자동 시연 16회
+./isaaclab/pen_auto.sh il       # 성공 시연으로 BC 학습
+./isaaclab/pen_auto.sh policy   # BC 단독 평가
+./isaaclab/pen_auto.sh rl       # BC 위에 PPO 보정 학습
+./isaaclab/pen_auto.sh eval     # 새 초기 상태에서 두 정책 비교
+```
+
+결과는 Git에서 제외된 `isaaclab/agents/class01/`에 저장됩니다.
+학습 모델은 `il/best.pt`, `rl/best.pt`이고 평가 결과는 `il_eval.json`, `paired.json`입니다.
+교육용 배포본은 `isaaclab/checkpoints/`에서 별도로 관리합니다.
+
+`pen_auto.sh all`은 SmolVLA 학습과 평가까지 포함합니다. IL·RL만 실습할 때는 위 단계만 실행하세요.
+자세한 설명은 [자동 시연 IL](isaaclab/IL_Virtual.md)과 [PPO 보정 학습](isaaclab/PEN_LIFT_RL.md)을 참고하세요.
+
+### Leader로 시연 수집
+
+직접 시연하려면 컨테이너에서 Leader 단독 실행 또는 Teleoperation을 유지합니다.
+앞의 `trajectory_to_isaac.py`는 이 과정에 필요하지 않습니다.
+
+**호스트 터미널 1**에서 좌석별 도메인과 Cyclone DDS 설정을 확인하고 중계를 실행합니다.
+
+```bash
+cd ~/open_manipulator
+echo "$ROS_DOMAIN_ID"
+./isaaclab/run.sh relay --topic /leader/joint_trajectory --port 15339
+```
+
+**호스트 터미널 2**에서 가상 손목 카메라와 함께 시연을 녹화합니다. 이미 사용한 데이터셋 이름은 새 이름으로 바꾸세요.
+
+```bash
+cd ~/open_manipulator
+./isaaclab/run.sh record --task pen_lift --input_source udp --port 15339 \
   --gripper_profile precision --contact_profile robust \
-  --control_hz 30 --physics_hz 480 \
+  --control_hz 30 --physics_hz 480 --rgb --width 320 --height 240 \
   --position_jitter 0.004 --yaw_jitter 0.04 --seed 43 \
   --auto_save_success --viz kit \
   --dataset isaaclab/datasets/pen_teleop_001.hdf5
 ```
 
-수집 터미널의 `r` + Enter로 녹화합니다. 펜 전체가 3 cm 이상 떠 있고 양쪽 손가락
-접촉이 0.5초 유지되면 성공 시연으로 자동 저장합니다. Leader를 시작 자세로 맞춘 뒤
-`reset` 후 다음 시연을 수집합니다. 손목 RGB는 자동 저장됩니다.
-우선 일관된 성공 시연 10개를 목표로 수집하고 `q`로 녹화를 종료합니다.
+녹화 터미널에 명령을 입력하고 Enter를 누릅니다. `r`로 시작하면 리프트 성공 시 자동으로 저장됩니다.
+`f`는 실패 저장, `d`는 버리기입니다. 다음 시연 전에 Leader를 시작 자세로 되돌리고 `reset`을 입력합니다.
+`q`로 종료한 뒤 [사람 시연으로 IL 학습하기](isaaclab/PEN_LIFT_IL.md)를 참고하세요.
+
+### 시연 데이터 확인 및 리플레이
+
+자동 시연은 아래 예시를 사용합니다. 직접 녹화했다면 첫 줄을 `DATASET=isaaclab/datasets/pen_teleop_001.hdf5`로 바꾸세요.
 
 ```bash
-# 시연 리플레이
-./isaaclab/run.sh replay --dataset isaaclab/datasets/pen_teleop_001.hdf5 --viz kit
+DATASET=isaaclab/agents/class01/pen.hdf5
+./isaaclab/run.sh inspect --dataset "$DATASET"
+./isaaclab/run.sh replay --dataset "$DATASET" --episode demo_0 --mode states --rgb --viz kit
 ```
 
-이 정책은 Isaac Sim용이며 실물 로봇에는 명령을 발행하지 않습니다.
-학습에는 실제 성공 시연이 필요합니다. 기존 실험에서 성공한 전체 동작 예측 방식을 사용하며,
-사람 시연의 길이에 맞춰 학습 구간을 계산합니다. 학습 명령과 검증 시연·새 초기화 평가는
-[PEN_LIFT_IL.md](isaaclab/PEN_LIFT_IL.md)에 정리되어 있습니다.
-
-BC 모델에서 PPO 보정 학습을 이어가고 흔들림·마찰 변화 조건을 평가하는 절차는
-[PEN_LIFT_RL.md](isaaclab/PEN_LIFT_RL.md)를 참고하세요.
-
-## Camera Node
-
-시연 데이터 녹화를 위해 카메라가 연결된 머신에서 카메라 노드를 실행합니다.
-Docker 환경을 사용하는 경우 해당 머신의 컨테이너에 진입한 뒤 실행합니다.
-ROS_DOMAIN_ID는 다른 노드와 동일하게 `39`로 맞춥니다.
-
-기본 설정으로 실행하려면 다음 명령을 사용합니다.
+`inspect`에서 확인한 성공 시연 번호를 `demo_0` 자리에 넣습니다. `states`는 저장된 상태를 복원합니다.
+목표 관절각으로 물리를 다시 계산하려면 다음 명령을 사용합니다.
 
 ```bash
-ros2 launch open_manipulator_bringup camera_usb_cam.launch.py
+./isaaclab/run.sh replay --dataset "$DATASET" --episode demo_0 --mode actions --rgb --viz kit
 ```
 
-카메라 토픽 namespace와 비디오 장치를 명시하려면 `name`과
-`video_device` 인자를 전달합니다.
-
-```bash
-ros2 launch open_manipulator_bringup camera_usb_cam.launch.py name:=camera1 video_device:=/dev/video0
-```
-
-`/dev/video0`는 실제 카메라 장치 경로에 맞게 변경합니다.
-
-## 현재 셸에서만 임시 변경
-
-이미 접속한 컨테이너에서 다음 명령을 실행합니다.
-
-```bash
-export ROS_DOMAIN_ID=39
-export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
-echo "$ROS_DOMAIN_ID"
-echo "$RMW_IMPLEMENTATION"
-```
-
-이 설정은 현재 셸과 이후 그 셸에서 실행하는 프로세스에만 적용됩니다.
-이미 실행 중인 ROS 노드나 다른 셸에는 적용되지 않으므로 해당 노드는
-변경한 환경에서 다시 실행해야 합니다. ROS 통신에 참여하는 다른 장비도
-같은 `ROS_DOMAIN_ID`를 사용하도록 설정합니다.
-호스트에서 ROS 명령이나 relay를 사용할 때도 `rmw_cyclonedds_cpp`로 맞춥니다.
-RMW를 변경한 터미널에서 `ros2 daemon stop`으로 이전 CLI 데몬을 종료한 뒤
-`ros2 topic list` 등으로 다시 확인합니다.
+`actions` 리플레이는 관절 재현 오차를 확인하는 용도입니다. 학습한 정책의 리프트 성공률은 위의 정책 평가 명령으로 확인하세요.
