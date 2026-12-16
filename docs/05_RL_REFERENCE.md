@@ -1,12 +1,12 @@
 # 5. 강화학습으로 보정하기 (Reference)
 
-**이 장은 읽는 용도입니다. 수업 중에 새로 실행하지 않습니다.** 모방학습 모델 위에 강화학습(PPO)을 얹는 방법을 설명하고, 12월 2일에 확인한 결과를 있는 그대로 기록합니다. **결론부터 말하면 연결은 확인했지만 펜 들기 성능 향상은 확인하지 못했습니다.** 실패·미완 기록도 교육 자료로 남깁니다.
+[2장](02_SIMULATION.md)의 교육용 체크포인트는 자동 시연으로 학습한 BC에 PPO 보정을 더합니다. [4장](04_RESULTS.md)의 동일 조건 비교에서 두 정책 모두 5/5 성공했습니다. 5.4절은 사람 시연으로 시작했던 과거 실험입니다.
 
 원본 문서는 [PEN_LIFT_RL.md](../isaaclab/PEN_LIFT_RL.md)(방법)와 [RL_RESULTS_20261202.md](../isaaclab/RL_RESULTS_20261202.md)(결과)입니다.
 
 ## 5.1. 왜 모방학습 다음에 강화학습인가요?
 
-모방학습은 사람 시연을 따라 하므로 시연에 없던 상황에서 틀립니다. 강화학습은 시뮬레이터에서 시도하고 결과(보상)로 배우므로 **시연에 없는 흔들림·미끄러짐 상황을 연습**시킬 수 있습니다. 이 저장소는 둘을 합치는 방식 중 가장 가벼운 **잔차(residual) 강화학습**을 구현했습니다.
+모방학습은 시연에 없던 상황에서 오차가 커질 수 있습니다. 강화학습은 시뮬레이터에서 시도하고 결과(보상)로 배우므로 **시연에 없는 흔들림·미끄러짐 상황을 연습**시킬 수 있습니다. 이 저장소는 둘을 합치는 방식 중 가장 가벼운 **잔차(residual) 강화학습**을 구현했습니다.
 
 ```text
 모방학습 모델(고정)  → 기본 목표각
@@ -58,29 +58,24 @@ PPO 보정 정책        → 작은 보정각 (제한 있음)
 - 탐색 잡음을 넣은 긴 시험에서 관절 물리 상태가 비정상이 되는 경우가 있었습니다. 그리퍼 목표 변화율 제한과 버퍼 동기화를 보완했습니다. **비정상 상태는 성공으로 숨기지 않고 오류로 중단**합니다.
 - `best.pt`라는 이름이 성공한 모델이라는 뜻이 아닙니다. 성공이 모두 0이면 보상 순으로 뽑힙니다.
 
-## 5.5. 이번 수업의 흐름에서의 위치
+## 5.5. 교육용 체크포인트 비교
 
-| 단계 | 상태 |
-|---|---|
-| 실제 시연 → VLA 모방학습 | 구현. 이번 모델은 아직 실물에 쓸 수준이 아닙니다([11장](11_REAL_DEPLOY_TRIAL.md)). |
-| 가상 평가 | 구현. 이번 모델은 가상에서도 들지 못했습니다. |
-| 가상 데이터 증강·추가 학습, 강화학습 | **VLA에는 연결되지 않았습니다.** 이 장의 강화학습은 이전 CNN 모델 위에서 시험한 것입니다. |
-
-수업에서는 **개념과 실패 사례를 설명하는 데** 사용합니다. 이 학습 결과를 실물에 쓸 수 있다고 말하지 않습니다.
-
-## 5.6. 직접 해 보려면
-
-필요한 파일이 남아 있습니다: `isaaclab/datasets/pen_teleop_001.hdf5`, `isaaclab/checkpoints/pen_teleop_001/best.pt`. 출력 폴더가 이미 있으면 새 이름을 씁니다.
+호스트 저장소 루트에서 실행합니다. 교육용 모델은 고정 물리 조건에서 256스텝씩 8회 학습했고 관절별 보정 한도는 0.003 rad입니다. 중간 평가에서 선택한 4회 업데이트 모델에 BC가 내장되어 있습니다.
 
 ```bash
-cd ~/open_manipulator
-./isaaclab/run.sh rl \
-  --bc_checkpoint isaaclab/checkpoints/pen_teleop_001/best.pt \
-  --output isaaclab/checkpoints/pen_rl_001 \
-  --iterations 200 --rollout_steps 256 --ppo_epochs 4 --batch_size 64 \
-  --reset_mode mixed --episode_seconds 15 \
-  --eval_interval 20 --eval_episodes 3 --eval_seed 1000 \
-  --no-randomize_physics --seed 44 --viz none
+./isaaclab/run.sh rl --mode evaluate --checkpoint isaaclab/checkpoints/pen_rl.pt \
+  --usd open_manipulator_description/urdf/omx_f/omx_f/omx_f.usda \
+  --pen_usd monami_153.usda --eval_episodes 5 --eval_seed 2000 --viz kit
 ```
 
-200회 업데이트는 이 PC에서 약 1.3시간(256스텝당 약 24초)입니다. 흔들림 조건으로 이어서 학습하기와 BC·RL 비교 평가는 [PEN_LIFT_RL.md](../isaaclab/PEN_LIFT_RL.md) 3~6절을 따릅니다. **이 명령은 이 PC에서 새로 확인하지 않았습니다.** 12월 2일 기록을 옮겨 적은 것입니다.
+## 5.6. 자동 시연으로 다시 학습하기
+
+[2장](02_SIMULATION.md)에서 같은 `RUN_ID`로 `expert`, `il`, `policy`를 완료한 후 실행합니다.
+
+```bash
+export RUN_ID=class01
+./isaaclab/pen_auto.sh rl
+./isaaclab/pen_auto.sh eval
+```
+
+`isaaclab/agents/class01/paired.json`의 `bc_only`와 `bc_plus_residual`에서 성공률과 평균 보상을 비교합니다. 이 보정 정책은 BC 전용입니다. SmolVLA는 자동 시연에서 별도로 학습합니다.

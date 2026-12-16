@@ -1,5 +1,7 @@
 # 교재 제작 인수인계: OMX-AI 모나미 펜 들기
 
+실습 전 [1장](01_SYSTEM.md)에서 좌석별 도메인(강사 `0`, 교육생 `1`~`10`)과 손목 카메라를 확인합니다. 아래 `/dev/video4`는 예시입니다. 실물 녹화용 `deploy-view`를 시작하기 전에 같은 장치를 사용하는 USB 카메라 노드를 종료하세요.
+
 기준: 2026-12-07 KST. 교재를 만드는 담당자(에이전트)는 이 문서를 먼저 읽습니다.
 
 ## 교육 조건
@@ -41,7 +43,7 @@ SmolVLA 미세조정은 VLA 모방학습입니다. Isaac Lab 학습이나 강화
 카메라 (녹화 전에 켜 둡니다):
 
 ```bash
-./isaaclab/run.sh deploy-view --kit --camera /dev/video0
+./isaaclab/run.sh deploy-view --kit --camera /dev/video4
 ```
 
 녹화:
@@ -49,7 +51,7 @@ SmolVLA 미세조정은 VLA 모방학습입니다. Isaac Lab 학습이나 강화
 ```bash
 ./isaaclab/run.sh record-real \
   --output isaaclab/datasets/<데이터 이름> \
-  --camera_id omx_wrist_video0 \
+  --camera_id omx_wrist_video4 \
   --task_instruction "Pick up the pen and hold it above the table."
 ```
 
@@ -57,11 +59,11 @@ SmolVLA 미세조정은 VLA 모방학습입니다. Isaac Lab 학습이나 강화
 
 (실패를 포함한 VLA 결과는 교재에 그대로 싣습니다. 사진과 그래프는 `docs/assets/omx_ai_20261207/`에 있습니다. 녹화 재생으로 펜을 든 사진은 `OMX-18-1~3`, VLA 그래프는 `pen_class_001_loss.png`, `pen_class_001_eval.png`입니다.)
 
-재생 (`--execute`가 없으면 미리보기만 합니다):
+Leader를 종료하고 `EPISODE`에 녹화한 npz 파일 경로를 지정합니다. 첫 명령의 미리보기를 확인한 뒤 실물 재생을 원할 때만 두 번째 명령을 실행하세요.
 
 ```bash
-./isaaclab/run.sh replay-real <에피소드.npz>
-./isaaclab/run.sh replay-real <에피소드.npz> --execute
+./isaaclab/run.sh replay-real "${EPISODE:?녹화한 npz 파일 경로를 지정하세요}"
+./isaaclab/run.sh replay-real "${EPISODE:?녹화한 npz 파일 경로를 지정하세요}" --execute
 ```
 
 - 기본은 절반 속도입니다 (`--time_scale 2.0`).
@@ -72,7 +74,7 @@ SmolVLA 미세조정은 VLA 모방학습입니다. Isaac Lab 학습이나 강화
 ## 교재에 넣을 설정과 주의
 
 - Leader 그리퍼 오프셋 `-0.08` (`open_manipulator_bringup/config/omx_l_leader_ai/hardware_controller_manager.yaml`). 펜을 놓치지 않게 더 조입니다. 10대 모두 필요하며, 로봇마다 확인합니다.
-- 조마다 `ROS_DOMAIN_ID`를 다르게 합니다(예: 30+조 번호). 같으면 다른 조의 로봇이 움직일 수 있습니다.
+- 강사는 `0`, 교육생은 좌석 번호 `1`~`10`으로 사전 할당된 `ROS_DOMAIN_ID`를 확인합니다. 같으면 다른 조의 로봇이 움직일 수 있습니다.
 - launch 파일에 이 PC에 연결한 로봇의 USB ID가 고정돼 있습니다. 로봇마다 바꿔야 합니다. 조별 설정 스크립트는 아직 없습니다.
 - `./docker/container.sh start`는 배포 이미지를 내려받으므로 로컬 설정이 빠질 수 있습니다.
 - 펜 위치, 시작 자세, 카메라, 조명을 고정합니다. 시작 자세에서는 카메라에 펜이 보이지 않습니다.
@@ -80,12 +82,12 @@ SmolVLA 미세조정은 VLA 모방학습입니다. Isaac Lab 학습이나 강화
 
 ## 저장소에 없는 것
 
-`datasets/`, `checkpoints/`, `reports/`, `deployments/`, `.deps/`, `*.hdf5`, `vla/lessons/`는 Git에 포함되지 않습니다. 클론만으로는 데이터, 모델, 설치된 라이브러리를 받을 수 없습니다.
+교육용 `isaaclab/checkpoints/pen_il.pt`와 `pen_rl.pt`는 저장소에 포함됩니다. `isaaclab/agents/`, 실물 시연 원본, VLA 모델과 설치 라이브러리는 별도 관리합니다.
 
 ## 더 읽을 문서
 
 - [문서 목차](README.md)
 - [11장 실물 배포 시험 기록](11_REAL_DEPLOY_TRIAL.md): 실행 순서, 알려진 한계, 시험·실패 기록표. 성공 가이드가 아닙니다.
-- [5장 강화학습 Reference](05_RL_REFERENCE.md): PPO 보정 구조와 시험 결과(성능 향상 미확인). 수업에서는 개념·실패 사례로만 사용합니다.
+- [5장 강화학습 Reference](05_RL_REFERENCE.md): PPO 보정 구조와 시험 결과(성능 향상 미확인). 교육용 체크포인트로 보정 전후를 비교합니다.
 - [12. Reference](12_REFERENCE.md): 이전(Codex) 작업 중 읽어도 되는 기록과 실패·옛 버전 구분. 큰 hdf5 데이터는 삭제했습니다.
 - [10장 전체 실습](10_REAL_WORKFLOW.md): VLA 학습·실행 절차. 이 문서와 상태 설명이 다르면 **이 문서가 최신**입니다. 10장은 46개 수집과 실물 파지·재생 확인 전에 쓴 내용입니다.

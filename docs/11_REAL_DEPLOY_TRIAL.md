@@ -1,5 +1,7 @@
 # 11. 학습한 VLA를 실물 로봇에 배포하기 (시험 기록)
 
+실습 전 [1장](01_SYSTEM.md)에서 좌석별 도메인(강사 `0`, 교육생 `1`~`10`)과 손목 카메라를 확인합니다. 아래 `/dev/video4`는 예시입니다. 실물 녹화용 `deploy-view`를 시작하기 전에 같은 장치를 사용하는 USB 카메라 노드를 종료하세요.
+
 **이 문서는 성공 가이드가 아니라 시험 기록입니다.** 2026-12-07 기준으로 이 모델이 실물에서 펜을 든다는 증거는 없습니다. 실행하고 결과를 아래 표에 계속 채웁니다. **실패한 기록도 교육 자료입니다.** 어느 단계에서 왜 막혔는지를 남깁니다.
 
 - 데이터: `isaaclab/datasets/pen_class_001` (성공 시연 46개, 학습 36 + 검증 10)
@@ -53,7 +55,7 @@
 Follower와 카메라를 켭니다. Leader는 시작 자세를 맞출 때만 쓰고 이후에는 종료합니다.
 
 ```bash
-./isaaclab/run.sh deploy-view --kit --camera /dev/video0
+./isaaclab/run.sh deploy-view --kit --camera /dev/video4
 ```
 
 ### 2. 시작 자세 확인
@@ -69,7 +71,8 @@ Follower와 카메라를 켭니다. Leader는 시작 자세를 맞출 때만 쓰
 
 ```bash
 source /opt/ros/jazzy/setup.bash
-export ROS_DOMAIN_ID=39 RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+printenv ROS_DOMAIN_ID
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
 /usr/bin/python3 vla/check_start.py
 ```
 

@@ -6,6 +6,7 @@
 <nav aria-label="장별 목차"><a class="" href="index.html">OMX-AI 실행 매뉴얼</a><a class="" href="01_SYSTEM.html">1. OMX-AI 시스템 구성</a><a class="" href="02_SIMULATION.html">2. 시뮬레이션에서 배우는 데이터 수집과 모방학습</a><a class="" href="03_REAL_DATA.html">3. 실물 시연 데이터의 품질</a><a class="" href="04_RESULTS.html">4. 확인한 결과와 실패에서 배운 점</a><a class="" href="05_RL_REFERENCE.html">5. 강화학습으로 보정하기 (Reference)</a><a class="" href="06_LEROBOT_VLA_ISAAC.html">6. LeRobot·VLA·Isaac 실습 시작하기</a><a class="" href="07_LESSON_PLAN.html">7. 실행 전 준비와 문제 해결</a><a class="" href="08_VLA_PRACTICE.html">8. 데이터 변환부터 Isaac 실행까지 따라 하기</a><a class="" href="09_MONAMI_CASE.html">9. Monami Pen Lift 실행과 화면 확인</a><a class="" href="10_REAL_WORKFLOW.html">10. 데이터 수집 → VLA 모방학습 → 가상 평가·데이터 증강 → 실물 시연</a><a class="active" href="11_REAL_DEPLOY_TRIAL.html">11. 학습한 VLA를 실물 로봇에 배포하기 (시험 기록)</a><a class="" href="12_REFERENCE.html">Reference: 이전 작업 기록 (읽기 전용)</a></nav><a class="book" href="book.html">전체 매뉴얼 · 인쇄용</a></aside>
 <main id="content"><header><span>ROBOT LEARNING / OMX</span><button id="print" type="button">인쇄 / PDF</button></header>
 <article><h1>11. 학습한 VLA를 실물 로봇에 배포하기 (시험 기록)</h1>
+<p>실습 전 <a href="01_SYSTEM.html">1장</a>에서 좌석별 도메인(강사 <code>0</code>, 교육생 <code>1</code>~<code>10</code>)과 손목 카메라를 확인합니다. 아래 <code>/dev/video4</code>는 예시입니다. 실물 녹화용 <code>deploy-view</code>를 시작하기 전에 같은 장치를 사용하는 USB 카메라 노드를 종료하세요.</p>
 <p><strong>이 문서는 성공 가이드가 아니라 시험 기록입니다.</strong> 2026-12-07 기준으로 이 모델이 실물에서 펜을 든다는 증거는 없습니다. 실행하고 결과를 아래 표에 계속 채웁니다. <strong>실패한 기록도 교육 자료입니다.</strong> 어느 단계에서 왜 막혔는지를 남깁니다.</p>
 <ul>
 <li>데이터: <code>isaaclab/datasets/pen_class_001</code> (성공 시연 46개, 학습 36 + 검증 10)</li>
@@ -72,7 +73,7 @@
 <p>이미 만들어 둔 보고서가 있으면 이 단계는 생략합니다. 성공 여부(<code>simulated_lift_success</code>)와 상관없이, 보고서가 있으면 실물 단계의 검사는 통과합니다. 이 검사는 &quot;가상으로 한 번 돌렸는가&quot;만 봅니다.</p>
 <h3>1. 카메라와 Follower 켜기</h3>
 <p>Follower와 카메라를 켭니다. Leader는 시작 자세를 맞출 때만 쓰고 이후에는 종료합니다.</p>
-<pre><code class="language-bash">./isaaclab/run.sh deploy-view --kit --camera /dev/video0
+<pre><code class="language-bash">./isaaclab/run.sh deploy-view --kit --camera /dev/video4
 </code></pre>
 <h3>2. 시작 자세 확인</h3>
 <pre><code class="language-bash">./vla/run.sh real \
@@ -82,7 +83,8 @@
 </code></pre>
 <p>출력된 <code>Training start [rad]</code>에 로봇을 맞춥니다. 허용 오차는 모든 관절 <code>0.10 rad</code>입니다. 맞추는 동안 다른 터미널에서 현재 자세와의 차이를 실시간으로 볼 수 있습니다(명령은 보내지 않습니다).</p>
 <pre><code class="language-bash">source /opt/ros/jazzy/setup.bash
-export ROS_DOMAIN_ID=39 RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+printenv ROS_DOMAIN_ID
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
 /usr/bin/python3 vla/check_start.py
 </code></pre>
 <p>모든 관절이 맞으면 줄 끝에 <code>| OK</code>가, 아니면 <code>| move:</code>와 맞춰야 할 관절이 나옵니다. Ctrl+C로 끝냅니다. Leader로 맞춘 뒤 <strong>Leader 터미널을 Ctrl+C로 종료</strong>합니다. 펜은 수집 때와 같은 자리에 둡니다.</p>

@@ -6,22 +6,9 @@
 
 *실제 Isaac 실행에서 캡처한 작업 장면입니다. 접촉과 가상 리프트의 단계별 사진·측정 결과는 [9장](09_MONAMI_CASE.md)에 있습니다.*
 
-## 실습 흐름
+## 실습 경로
 
-1. 로봇 USD와 펜·작업면을 불러옵니다.
-2. Leader의 궤적을 가상 Follower에 전달합니다.
-3. 접근 → 파지 → 리프트 → 유지를 기록합니다.
-4. 저장 상태 재생과 액션으로 물리를 다시 계산하는 재생을 비교합니다.
-5. 성공 시연으로 모방학습하고, 학습에 쓰지 않은 조건에서 평가합니다.
-
-실행 옵션은 [Isaac 실습 README](../isaaclab/README.md), 펜 작업의 상세 절차는 [PEN_LIFT_IL.md](../isaaclab/PEN_LIFT_IL.md)를 참고합니다.
-
-```bash
-./isaaclab/run.sh record --task pen_lift --auto_save_success --viz kit \
-  --dataset isaaclab/datasets/pen_class_001.hdf5
-./isaaclab/run.sh replay --dataset isaaclab/datasets/pen_class_001.hdf5 --viz kit
-./isaaclab/run.sh inspect --dataset isaaclab/datasets/pen_class_001.hdf5
-```
+Leader를 연결하는 경우에만 [1장](01_SYSTEM.md)에서 단독 또는 통합 실행을 선택합니다. [LAUNCH.md](../LAUNCH.md)와 동일하게 일반 Isaac Sim의 ROS 연결과 Isaac Lab 실습을 구분합니다. 배포 모델과 자동 학습은 실물 로봇, ROS 중계, USB 카메라 없이 실행할 수 있습니다. 아래의 일반 Isaac Sim 연결은 Leader를 이용할 때만 참고하세요.
 
 ## Isaac Sim에 실물 OMX 연결하기
 
@@ -51,15 +38,104 @@ Follower 모델을 Isaac Sim에 올리는 방법은 두 가지입니다. URDF(`o
 
 *Leader를 움직이면 화면의 가상 OMX가 같은 자세를 취합니다. 이 사진은 아래 Isaac Lab 녹화 장면에서 찍었습니다.*
 
-## Isaac Lab 기록·재생 화면
+## Isaac Lab 펜 리프트 실습
 
-저장소 실행기(`./isaaclab/run.sh`)는 Isaac Sim GUI 장면과 별도로 자기 장면을 만듭니다. 원래 USD의 OmniGraph는 불러오지 않으므로 `trajectory_to_isaac.py` 대신 `relay`를 씁니다.
+호스트에 설치한 `~/isaacsim`과 `~/IsaacLab`을 사용합니다. 아래 명령은 **호스트의 저장소 루트**에서 실행하세요.
+
+### 배포 체크포인트 실행
+
+먼저 IL 정책이 손목 RGB와 관절 상태를 이용해 펜을 집는 과정을 확인합니다.
 
 ```bash
-./isaaclab/run.sh relay                                   # 호스트 터미널 C
-./isaaclab/run.sh record --viz kit --rgb \
-  --dataset isaaclab/datasets/omx_class_001.hdf5          # 호스트 터미널 D
+cd ~/open_manipulator
+./isaaclab/run.sh policy --checkpoint isaaclab/checkpoints/pen_il.pt \
+  --usd open_manipulator_description/urdf/omx_f/omx_f/omx_f.usda \
+  --pen_usd monami_153.usda --episodes 5 --seed 3000 --viz kit
 ```
+
+다음으로 동일한 초기 상태에서 모방학습(BC)과 강화학습 보정을 추가한 정책(BC+PPO)을 비교합니다.
+`pen_rl.pt`에는 기준 BC 모델도 들어 있습니다. 화면 없이 평가하려면 `--viz none`을 사용하세요.
+
+```bash
+./isaaclab/run.sh rl --mode evaluate --checkpoint isaaclab/checkpoints/pen_rl.pt \
+  --usd open_manipulator_description/urdf/omx_f/omx_f/omx_f.usda \
+  --pen_usd monami_153.usda --eval_episodes 5 --eval_seed 2000 --viz kit
+```
+
+펜 최저점이 작업면에서 3 cm 이상 올라가고 양쪽 손가락 접촉과 수직 속도 조건이 0.5초 유지되면 성공입니다.
+고정 시작 자세와 펜 위치 XY ±4 mm, yaw ±0.04 rad 범위에서 두 정책 모두 비교 평가 5회 중 5회 성공했습니다.
+PPO의 성능 향상이나 실물 로봇에서의 성공은 확인되지 않았습니다. [평가 기록 및 체크포인트 설명](../isaaclab/checkpoints/README.md)을 참고하세요.
+
+### 자동 시연과 IL·RL 학습
+
+같은 호스트 터미널에서 순서대로 실행합니다. 새 실험을 시작할 때는 `RUN_ID`를 새 이름으로 바꾸세요.
+
+```bash
+cd ~/open_manipulator
+export RUN_ID=class01
+./isaaclab/pen_auto.sh expert   # 자동 시연 16회
+./isaaclab/pen_auto.sh il       # 성공 시연으로 BC 학습
+./isaaclab/pen_auto.sh policy   # BC 단독 평가
+./isaaclab/pen_auto.sh rl       # BC 위에 PPO 보정 학습
+./isaaclab/pen_auto.sh eval     # 새 초기 상태에서 두 정책 비교
+```
+
+결과는 Git에서 제외된 `isaaclab/agents/class01/`에 저장됩니다.
+학습 모델은 `il/best.pt`, `rl/best.pt`이고 평가 결과는 `il_eval.json`, `paired.json`입니다.
+교육용 배포본은 `isaaclab/checkpoints/`에서 별도로 관리합니다.
+
+`pen_auto.sh all`은 SmolVLA 학습과 평가까지 포함합니다. IL·RL만 실습할 때는 위 단계만 실행하세요.
+자세한 설명은 [자동 시연 IL](../isaaclab/IL_Virtual.md)과 [PPO 보정 학습](../isaaclab/PEN_LIFT_RL.md)을 참고하세요.
+
+### Leader로 시연 수집
+
+직접 시연하려면 컨테이너에서 Leader 단독 실행 또는 Teleoperation을 유지합니다.
+앞의 `trajectory_to_isaac.py`는 이 과정에 필요하지 않습니다.
+
+**호스트 터미널 1**에서 좌석별 도메인과 Cyclone DDS 설정을 확인하고 중계를 실행합니다.
+
+```bash
+cd ~/open_manipulator
+echo "$ROS_DOMAIN_ID"
+./isaaclab/run.sh relay --topic /leader/joint_trajectory --port 15339
+```
+
+**호스트 터미널 2**에서 가상 손목 카메라와 함께 시연을 녹화합니다. 이미 사용한 데이터셋 이름은 새 이름으로 바꾸세요.
+
+```bash
+cd ~/open_manipulator
+./isaaclab/run.sh record --task pen_lift --input_source udp --port 15339 \
+  --gripper_profile precision --contact_profile robust \
+  --control_hz 30 --physics_hz 480 --rgb --width 320 --height 240 \
+  --position_jitter 0.004 --yaw_jitter 0.04 --seed 43 \
+  --auto_save_success --viz kit \
+  --dataset isaaclab/datasets/pen_teleop_001.hdf5
+```
+
+녹화 터미널에 명령을 입력하고 Enter를 누릅니다. `r`로 시작하면 리프트 성공 시 자동으로 저장됩니다.
+`f`는 실패 저장, `d`는 버리기입니다. 다음 시연 전에 Leader를 시작 자세로 되돌리고 `reset`을 입력합니다.
+`q`로 종료한 뒤 [사람 시연으로 IL 학습하기](../isaaclab/PEN_LIFT_IL.md)를 참고하세요.
+
+### 시연 데이터 확인 및 리플레이
+
+자동 시연은 아래 예시를 사용합니다. 직접 녹화했다면 첫 줄을 `DATASET=isaaclab/datasets/pen_teleop_001.hdf5`로 바꾸세요.
+
+```bash
+DATASET=isaaclab/agents/class01/pen.hdf5
+./isaaclab/run.sh inspect --dataset "$DATASET"
+./isaaclab/run.sh replay --dataset "$DATASET" --episode demo_0 --mode states --rgb --viz kit
+```
+
+`inspect`에서 확인한 성공 시연 번호를 `demo_0` 자리에 넣습니다. `states`는 저장된 상태를 복원합니다.
+목표 관절각으로 물리를 다시 계산하려면 다음 명령을 사용합니다.
+
+```bash
+./isaaclab/run.sh replay --dataset "$DATASET" --episode demo_0 --mode actions --rgb --viz kit
+```
+
+`actions` 리플레이는 관절 재현 오차를 확인하는 용도입니다. 학습한 정책의 리프트 성공률은 위의 정책 평가 명령으로 확인하세요.
+
+## Isaac Lab 기록·재생 화면
 
 ![Isaac Lab 녹화 장면의 4분할 화면](assets/omx_ai_20261207/OMX-14-Isaac.jpg)
 

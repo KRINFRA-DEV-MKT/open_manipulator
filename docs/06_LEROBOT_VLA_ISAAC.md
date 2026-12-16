@@ -1,12 +1,28 @@
 # 6. LeRobot·VLA·Isaac 실습 시작하기
 
+## 자동 시연으로 SmolVLA 학습하기
+
+[2장](02_SIMULATION.md)의 `expert` 단계에서 생성한 시연을 사용합니다. 실물 시연 파일이 없어도 실행할 수 있습니다. 호스트에서 시연을 만들 때 사용한 실험 이름을 지정하세요.
+
+```bash
+cd ~/open_manipulator
+export RUN_ID=class01
+./isaaclab/pen_auto.sh convert
+./isaaclab/pen_auto.sh vla
+./isaaclab/pen_auto.sh sim
+```
+
+`isaaclab/agents/class01/` 아래의 `bundle/`과 `vla/best/`를 함께 보관하고 `vla_sim.json`의 `simulated_lift_success`를 확인합니다. [1,000스텝 학습 결과](04_RESULTS.md)에서는 리프트에 실패했습니다.
+
+## 기존 실물 데이터로 연결 시험하기
+
 **처음에는 아래 한 명령으로 전체 과정을 실행합니다.** 환경 확인 → 데이터 변환 → 사전학습 추론 → 2-step 학습 → 저장한 모델 재로드 → Isaac 실행을 순서대로 진행합니다. 직접 경로 변수를 여러 개 설정할 필요가 없습니다.
 
 ## 6.1. 무엇을 켜야 하나요?
 
 이 실습은 저장된 실제 시연과 Isaac의 가상 로봇을 사용합니다. 호스트 터미널에서 실행합니다. 실물 로봇, USB 카메라, Leader, Docker의 ROS launch는 필요하지 않습니다. 이 명령은 실물 로봇에 명령하지 않습니다.
 
-이 PC에는 원본 `isaaclab/datasets/real_pen_001.hdf5`, `~/isaacsim`, `~/IsaacLab`이 준비돼 있습니다. 다른 PC에서는 [7장 준비 확인](07_LESSON_PLAN.md)을 먼저 진행합니다.
+원본 `isaaclab/datasets/real_pen_001.hdf5`는 별도 준비가 필요합니다. [7장 준비 확인](07_LESSON_PLAN.md)을 먼저 진행합니다.
 
 ## 6.2. 그대로 실행할 명령
 

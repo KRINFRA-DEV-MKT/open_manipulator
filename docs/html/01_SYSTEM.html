@@ -29,12 +29,12 @@
 <tr>
 <td>ROS 2</td>
 <td>관측·명령 전달</td>
-<td>Jazzy, Cyclone DDS, 도메인 39</td>
+<td>Jazzy, Cyclone DDS, 강사 0 · 교육생 1~10</td>
 </tr>
 <tr>
 <td>손목 카메라</td>
 <td>실제 관측 영상</td>
-<td><code>/dev/video0</code>, ROS <code>/wrist_camera/image_raw</code></td>
+<td>예시 <code>/dev/video4</code>, deploy-view <code>/wrist_camera/image_raw</code></td>
 </tr>
 <tr>
 <td>Isaac Sim / Isaac Lab</td>
@@ -53,6 +53,38 @@
 </tr>
 </tbody>
 </table>
+<h2>교육장 실습 전 확인 사항</h2>
+<p><strong>교육장 PC에는 좌석별 ROS_DOMAIN_ID가 미리 할당되어 있습니다.</strong> <a href="../../LAUNCH.md">LAUNCH.md</a> 앞부분의 <code>39</code>는 저장소의 일반 설정 예시입니다. 교육장에서는 앞쪽 Teleoperation과 Isaac Sim 실습을 포함해 아래 번호를 사용하세요.</p>
+<table>
+<thead>
+<tr>
+<th>자리</th>
+<th>ROS_DOMAIN_ID</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>강사</td>
+<td><code>0</code></td>
+</tr>
+<tr>
+<td>교육생 1번 ~ 10번</td>
+<td>자리 번호와 동일한 <code>1</code> ~ <code>10</code></td>
+</tr>
+</tbody>
+</table>
+<p>예를 들어 4번 자리에서는 호스트, Docker 컨테이너, 카메라 노드, ROS 중계와 Isaac Sim의 ROS Domain ID를 모두 <code>4</code>로 맞춥니다. <strong>각 ROS 터미널에서 노드를 시작하기 전에</strong> 확인하세요.</p>
+<pre><code class="language-bash">echo &quot;$ROS_DOMAIN_ID&quot;
+echo &quot;$RMW_IMPLEMENTATION&quot;
+</code></pre>
+<p>저장소의 Docker Compose 기본값은 <code>39</code>이므로 컨테이너를 새로 만들면 다시 확인하세요.
+값이 비어 있거나 다르면 해당 터미널에서 다음과 같이 설정합니다. 아래 <code>4</code>는 본인 자리 번호로 바꾸세요.</p>
+<pre><code class="language-bash">export ROS_DOMAIN_ID=4
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+ros2 daemon stop
+ros2 topic list
+</code></pre>
+<p>변경은 현재 셸에서 새로 시작한 프로세스에 적용됩니다. 이미 실행 중인 노드는 종료하고 올바른 설정으로 다시 실행하세요. ROS를 사용하지 않는 아래 IL·RL 시뮬레이션은 도메인 설정 없이 실행할 수 있습니다.</p>
 <p><img src="../assets/omx_ai_20261207/OMX-01.jpg" alt="조립이 끝난 OMX-AI 한 세트" /></p>
 <p><em>조립이 끝난 OMX-AI 한 세트. 앞쪽이 Leader, 뒤쪽이 손목 카메라를 단 Follower입니다.</em></p>
 <p>현재 관절 명령은 <code>joint1</code>부터 <code>joint5</code>, <code>gripper_joint_1</code> 순서의 6개 절대 목표각이며 단위는 rad입니다. <code>gripper_joint_2</code>는 mimic 관절로, 독립 명령을 예측하지 않습니다. 실제 명령 토픽은 <code>/leader/joint_trajectory</code>, 관측은 <code>/joint_states</code>입니다.</p>
@@ -76,24 +108,79 @@ git rev-parse HEAD
 docker compose -f docker/docker-compose.yml up -d --pull never
 ./docker/container.sh enter
 </code></pre>
-<p><code>./docker/container.sh start</code>는 배포 이미지를 내려받으므로 로컬 설정(도메인 39, Cyclone DDS)이 빠질 수 있습니다. 로컬 이미지를 처음 만들 때는 <a href="../../LAUNCH.md">LAUNCH.md</a>의 <code>docker compose ... build</code>를 먼저 실행합니다. 노트북마다 도메인 번호를 다르게 할 때는 호스트 <code>~/.bashrc</code>와 <code>docker/docker-compose.yml</code>의 <code>ROS_DOMAIN_ID</code>를 같은 값으로 바꾸고, 호스트와 컨테이너에서 <code>printenv ROS_DOMAIN_ID</code>가 같은지 확인합니다.</p>
+<p>로컬 이미지를 처음 만들 때는 <a href="../../LAUNCH.md">LAUNCH.md</a>의 Docker 빌드 절차를 따릅니다. 컨테이너에 진입하면 좌석별 도메인을 다시 확인하세요.</p>
 <p>현재 환경은 uv나 가상환경을 사용하지 않습니다. ROS 입출력은 시스템 ROS Python, 학습·Isaac 실행은 Isaac Sim 내장 Python을 사용합니다. 새 모델 의존성을 설치할 때 기존 Isaac의 torch·numpy를 함께 교체하지 않습니다.</p>
 <p>2026-12-03 로컬 확인값은 Isaac Sim <code>6.0.1-rc.7</code>, Isaac Lab <code>6.1.11</code>, RTX 6000 Ada 약 48GiB입니다. 이것은 LeIsaac 공식 호환 조합을 검증했다는 뜻이 아닙니다. 교육 재현 환경은 실제 사용한 패키지·모델 revision을 함께 기록해야 합니다.</p>
 <h2>원격조작과 모나미 펜 들기</h2>
-<p>컨테이너 터미널 두 개에서 Follower와 Leader를 따로 실행합니다. 재생 단계에서 Leader만 종료하기 쉽습니다.</p>
-<pre><code class="language-bash"># 컨테이너 터미널 A: Follower
-ros2 launch open_manipulator_bringup omx_f_follower_ai.launch.py
-# 컨테이너 터미널 B: Leader
-ros2 launch open_manipulator_bringup omx_l_leader_ai.launch.py
+<p>두 보드를 함께 사용할 때는 컨테이너에서 다음 통합 명령을 실행합니다.</p>
+<pre><code class="language-bash">ros2 launch open_manipulator_bringup omx_ai.launch.py
 </code></pre>
+<h2>Leader 또는 Follower만 실행하기</h2>
+<p>앞의 USB 포트 설정과 빌드를 마친 후 호스트에서 컨테이너에 진입합니다.</p>
+<pre><code class="language-bash">cd ~/open_manipulator
+./docker/container.sh enter
+</code></pre>
+<p>컨테이너에서 좌석별 도메인을 확인하고 <strong>아래 두 명령 중 하나만</strong> 실행합니다.
+같은 USB 포트를 사용하는 Teleoperation(<code>omx_ai.launch.py</code>)이나 Docker의 Follower bringup 서비스가 이미 실행 중이면 먼저 종료하세요.</p>
+<h3>Follower만 실행</h3>
+<p>교육장에서는 <code>LAUNCH.md</code> 앞부분의 일반 <code>omx_f.launch.py</code>와 구분해 아래 AI용 실행 파일을 사용합니다. Follower 보드만 연결하고 <code>omx_f_follower_ai.launch.py</code>의 <code>port_name</code>을 확인합니다.</p>
+<pre><code class="language-bash">ros2 launch open_manipulator_bringup omx_f_follower_ai.launch.py
+</code></pre>
+<h3>Leader만 실행</h3>
+<p>Leader 보드만 연결하고 <code>omx_l_leader_ai.launch.py</code>의 <code>port_name</code>을 확인합니다.
+실제 Follower 없이 Leader로 Isaac Lab 시연을 수집할 때 이 방식을 사용합니다.</p>
+<pre><code class="language-bash">ros2 launch open_manipulator_bringup omx_l_leader_ai.launch.py
+</code></pre>
+<p>실행 터미널을 유지합니다. 같은 도메인의 다른 컨테이너 터미널에서 다음 명령으로 Leader 메시지를 확인할 수 있습니다.</p>
+<pre><code class="language-bash">ros2 topic echo /leader/joint_trajectory --once
+</code></pre>
+<p>실물 녹화 후 Leader만 종료하려면 통합 실행을 종료하고 두 단독 명령을 각각 별도 컨테이너 터미널에서 실행하세요.</p>
 <p>펜을 단단히 쥐도록 Leader 그리퍼 오프셋을 <code>-0.08</code>로 설정해 두었습니다(<code>open_manipulator_bringup/config/omx_l_leader_ai/hardware_controller_manager.yaml</code>).</p>
 <p><img src="../assets/omx_ai_20261207/OMX-06.jpg" alt="원격조작" /></p>
 <p><em>앞쪽 Leader를 손으로 움직이면 뒤쪽 Follower가 같은 자세를 따라갑니다.</em></p>
 <p><img src="../assets/omx_ai_20261207/OMX-07.jpg" alt="원격조작으로 펜을 든 Follower" /></p>
 <p><em>원격조작으로 모나미 볼펜을 들어 올린 Follower. VLA 자율 파지가 아니라 사람이 Leader로 조작한 결과입니다. 이 로봇 1대에서 10회 중 10회 성공했습니다.</em></p>
-<h2>카메라</h2>
+<h2>카메라 장치 예시</h2>
 <p><img src="../assets/omx_ai_20261207/OMX-08.jpg" alt="카메라 장치 확인" /></p>
 <p><em><code>ls /dev/video*</code> 결과. 이 장비에서는 카메라 하나에 <code>/dev/video0</code>과 <code>/dev/video1</code>이 함께 보입니다.</em></p>
-<p>카메라만 확인할 때는 <code>./isaaclab/run.sh deploy-view --camera /dev/video0</code>(RViz 표시, <code>--no_rviz</code>면 발행만)을, 실물 관측을 Isaac에서 볼 때는 <code>./isaaclab/run.sh deploy-view --kit --camera /dev/video0</code>을 사용합니다. <code>/dev/video0</code>이 항상 손목 카메라는 아니므로 <code>ls -al /dev/video*</code>로 먼저 확인합니다. 이 화면은 실측 관절을 표시하는 뷰어입니다. 같은 화면에서 보인다는 이유로 가상 물리나 정책 성공률까지 검증된 것은 아닙니다.</p>
+<h2>USB 카메라 찾기 및 Camera Node 실행</h2>
+<p>Isaac Lab의 가상 손목 RGB 카메라만 사용할 때는 이 절을 건너뜁니다.</p>
+<h3>1. 호스트에서 카메라 장치 확인</h3>
+<pre><code class="language-bash"># v4l2-ctl이 없을 때만 설치
+command -v v4l2-ctl || sudo apt install v4l-utils
+
+v4l2-ctl --list-devices
+ls -l /dev/v4l/by-id/
+</code></pre>
+<p>카메라가 여러 대라면 대상 USB 카메라를 뽑기 전과 다시 연결한 후의 목록을 비교합니다.
+예를 들어 손목 카메라 이름 아래에 <code>/dev/video4</code>, <code>/dev/video5</code>가 함께 나오면 각각 지원하는 영상 형식을 확인합니다.</p>
+<pre><code class="language-bash">v4l2-ctl -d /dev/video4 --list-formats-ext
+v4l2-ctl -d /dev/video5 --list-formats-ext
+</code></pre>
+<p><code>MJPG</code>, <code>YUYV</code> 등의 영상 형식과 해상도가 표시되는 캡처 장치를 선택하세요.
+메타데이터 전용 장치는 제외합니다. 재연결하면 번호가 바뀔 수 있습니다.</p>
+<h3>2. 컨테이너에서 카메라 노드 실행</h3>
+<p>좌석별 도메인을 확인한 뒤 선택한 장치가 컨테이너에서도 보이는지 확인합니다.
+다음은 영상 장치가 <code>/dev/video4</code>인 경우입니다.</p>
+<pre><code class="language-bash">ls -l /dev/video4
+ros2 launch open_manipulator_bringup camera_usb_cam.launch.py \
+  name:=camera1 video_device:=/dev/video4
+</code></pre>
+<p><code>video_device</code>를 생략하면 기본값은 <code>/dev/video0</code>입니다. 같은 도메인의 다른 컨테이너 터미널에서 영상 수신 주파수를 확인하고 <code>Ctrl+C</code>로 확인을 마칩니다.</p>
+<pre><code class="language-bash">ros2 topic hz /camera1/image_raw
+</code></pre>
+<h3>실물 녹화용 손목 카메라</h3>
+<p>위의 USB 카메라 노드는 <code>/camera1/image_raw</code>를 발행합니다. <a href="03_REAL_DATA.html">3장 실물 녹화</a>에서 사용하는 <code>deploy-view</code>는 호스트에서 장치를 직접 열어 <code>/wrist_camera/image_raw</code>를 발행합니다. 같은 장치를 사용 중인 카메라 노드를 먼저 종료하세요. 아래 예시의 장치 번호는 확인한 값으로 바꿉니다.</p>
+<pre><code class="language-bash"># 호스트 터미널
+cd ~/open_manipulator
+ls -al /dev/video*
+
+# 카메라만 확인: RViz 표시 (--no_rviz를 붙이면 토픽 발행만)
+./isaaclab/run.sh deploy-view --camera /dev/video4
+
+# 실물 관측을 Isaac에서 확인
+./isaaclab/run.sh deploy-view --kit --camera /dev/video4
+</code></pre>
+<p>두 <code>deploy-view</code> 명령은 둘 중 하나만 실행합니다. 이 화면은 실측 관절을 표시하는 뷰어입니다. 같은 화면에서 보인다는 이유로 가상 물리나 정책 성공률까지 검증된 것은 아닙니다.</p>
 </article><div class="pager"><a href="index.html">이전 · OMX-AI 실행 매뉴얼</a><a href="02_SIMULATION.html">다음 · 2. 시뮬레이션에서 배우는 데이터 수집과 모방학습</a></div><footer>각 단계의 명령을 순서대로 실행하고 화면·출력·완료 조건을 확인하세요.</footer></main>
 <script src="search-data.js"></script><script src="reader.js"></script></body></html>

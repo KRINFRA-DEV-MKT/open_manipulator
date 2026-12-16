@@ -1,5 +1,7 @@
 # 10. 데이터 수집 → VLA 모방학습 → 가상 평가·데이터 증강 → 실물 시연
 
+실습 전 [1장](01_SYSTEM.md)에서 좌석별 도메인(강사 `0`, 교육생 `1`~`10`)과 손목 카메라를 확인합니다. 아래 `/dev/video4`는 예시입니다. 실물 녹화용 `deploy-view`를 시작하기 전에 같은 장치를 사용하는 USB 카메라 노드를 종료하세요.
+
 **목표는 실제 시연을 모아 VLA를 모방학습하고, Isaac에서 평가·데이터 증강·추가 학습을 거쳐 실물에서 확인하는 것입니다.** 단순히 가상 화면을 보고 곧바로 실물로 옮기는 것보다 한 단계가 더 있습니다. 기본 모델과 증강 후 모델의 결과를 비교하고 실물 시험에 사용할 모델을 선택합니다.
 
 현재 실행 명령은 실물 수집 → VLA 모방학습 → Isaac 평가 → 실물 시험까지 제공합니다. **증강 데이터를 적용한 VLA 추가 학습은 아직 연결하지 않았습니다.** 10.6.1~10.6.3에서 이 추가 단계의 데이터와 구현 범위를 구분합니다. `lesson`은 설치·변환·2-step 학습·Isaac 연결 시험입니다. 기존 CNN용 `isaaclab/run.sh deploy`는 이 VLA 경로에 사용하지 않습니다.
@@ -22,7 +24,7 @@
 
 ```bash
 cd ~/open_manipulator
-export ROS_DOMAIN_ID=39
+printenv ROS_DOMAIN_ID
 export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
 ./vla/setup.sh
 ```
@@ -53,7 +55,7 @@ ros2 launch open_manipulator_bringup omx_l_leader_ai.launch.py
 
 ```bash
 cd ~/open_manipulator
-./isaaclab/run.sh deploy-view --kit --camera /dev/video0
+./isaaclab/run.sh deploy-view --kit --camera /dev/video4
 ```
 
 위·앞·전경의 로봇은 **실제 `/joint_states`를 따라 표시**합니다. 손목 칸은 실제 USB 카메라 영상입니다. 이것은 학습 정책이 가상 펜을 집는 시험 화면과 다릅니다. GPU 메모리가 부족하면 `--kit`을 빼 RViz를 사용하거나, `--no_rviz`로 카메라 토픽만 켭니다.
@@ -65,7 +67,7 @@ cd ~/open_manipulator
 ./isaaclab/run.sh record-real --check_seconds 3
 ```
 
-`ready: true`, 영상·관절·명령 나이 0.2초 이하를 확인합니다. 아직 수집 단계이므로 **Leader 명령 송신기가 하나 있어야** 합니다. 카메라는 터미널 C가 열고, 수집기는 `/wrist_camera/image_raw`를 구독합니다. 다른 프로그램으로 `/dev/video0`을 동시에 열지 않습니다.
+`ready: true`, 영상·관절·명령 나이 0.2초 이하를 확인합니다. 아직 수집 단계이므로 **Leader 명령 송신기가 하나 있어야** 합니다. 카메라는 터미널 C가 열고, 수집기는 `/wrist_camera/image_raw`를 구독합니다. 다른 프로그램으로 `/dev/video4`을 동시에 열지 않습니다.
 
 ## 10.3. 실제 시연 저장하기
 
@@ -74,7 +76,7 @@ cd ~/open_manipulator
 ```bash
 ./isaaclab/run.sh record-real \
   --output isaaclab/datasets/pen_class_001 \
-  --camera_id omx_wrist_video0 \
+  --camera_id omx_wrist_video4 \
   --task_instruction "Pick up the pen and hold it above the table."
 ```
 
@@ -230,7 +232,7 @@ LeRobot은 학습 데이터 로딩 시 영상 변환을 지원합니다. 이 저
 **Follower는 켜 두고, 호스트에서 카메라/표시 창을 다시 실행합니다.**
 
 ```bash
-./isaaclab/run.sh deploy-view --kit --camera /dev/video0
+./isaaclab/run.sh deploy-view --kit --camera /dev/video4
 ```
 
 별도 호스트 터미널에서 시작 자세를 출력합니다. 이 명령은 모델을 읽어 추론하거나 ROS에 연결하지 않습니다.

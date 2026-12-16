@@ -1,16 +1,18 @@
 # 3. 실물 시연 데이터의 품질
 
+실습 전 [1장](01_SYSTEM.md)에서 좌석별 도메인(강사 `0`, 교육생 `1`~`10`)과 손목 카메라를 확인합니다. 아래 `/dev/video4`는 예시입니다. 실물 녹화용 `deploy-view`를 시작하기 전에 같은 장치를 사용하는 USB 카메라 노드를 종료하세요.
+
 실물 학습에는 실제 카메라 영상, 관절 상태, 로봇에 보낸 목표각이 필요합니다. 관절 상태를 목표각으로 복사하면 관측과 행동의 차이를 잃습니다. 현재 수집기는 ROS 토픽을 구독하며 로봇 명령을 발행하지 않습니다.
 
 전체 실행 가이드는 [PEN_LIFT_Real.md](../isaaclab/PEN_LIFT_Real.md)입니다.
 
-녹화 전에 Follower·Leader 원격조작과 카메라 뷰어(`./isaaclab/run.sh deploy-view --kit --camera /dev/video0`)를 켭니다. 출력 폴더는 매번 새 이름을 씁니다.
+녹화 전에 Follower·Leader 원격조작과 카메라 뷰어(`./isaaclab/run.sh deploy-view --kit --camera /dev/video4`)를 켭니다. 출력 폴더는 매번 새 이름을 씁니다.
 
 ```bash
 ./isaaclab/run.sh record-real --check_seconds 3
 ./isaaclab/run.sh record-real \
   --output isaaclab/datasets/omx_real_class_001 \
-  --camera_id omx_wrist_video0 \
+  --camera_id omx_wrist_video4 \
   --task_instruction "Pick up the pen and hold it above the table."
 ```
 

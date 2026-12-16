@@ -6,10 +6,20 @@
 <nav aria-label="장별 목차"><a class="" href="index.html">OMX-AI 실행 매뉴얼</a><a class="" href="01_SYSTEM.html">1. OMX-AI 시스템 구성</a><a class="" href="02_SIMULATION.html">2. 시뮬레이션에서 배우는 데이터 수집과 모방학습</a><a class="" href="03_REAL_DATA.html">3. 실물 시연 데이터의 품질</a><a class="" href="04_RESULTS.html">4. 확인한 결과와 실패에서 배운 점</a><a class="" href="05_RL_REFERENCE.html">5. 강화학습으로 보정하기 (Reference)</a><a class="active" href="06_LEROBOT_VLA_ISAAC.html">6. LeRobot·VLA·Isaac 실습 시작하기</a><a class="" href="07_LESSON_PLAN.html">7. 실행 전 준비와 문제 해결</a><a class="" href="08_VLA_PRACTICE.html">8. 데이터 변환부터 Isaac 실행까지 따라 하기</a><a class="" href="09_MONAMI_CASE.html">9. Monami Pen Lift 실행과 화면 확인</a><a class="" href="10_REAL_WORKFLOW.html">10. 데이터 수집 → VLA 모방학습 → 가상 평가·데이터 증강 → 실물 시연</a><a class="" href="11_REAL_DEPLOY_TRIAL.html">11. 학습한 VLA를 실물 로봇에 배포하기 (시험 기록)</a><a class="" href="12_REFERENCE.html">Reference: 이전 작업 기록 (읽기 전용)</a></nav><a class="book" href="book.html">전체 매뉴얼 · 인쇄용</a></aside>
 <main id="content"><header><span>ROBOT LEARNING / OMX</span><button id="print" type="button">인쇄 / PDF</button></header>
 <article><h1>6. LeRobot·VLA·Isaac 실습 시작하기</h1>
+<h2>자동 시연으로 SmolVLA 학습하기</h2>
+<p><a href="02_SIMULATION.html">2장</a>의 <code>expert</code> 단계에서 생성한 시연을 사용합니다. 실물 시연 파일이 없어도 실행할 수 있습니다. 호스트에서 시연을 만들 때 사용한 실험 이름을 지정하세요.</p>
+<pre><code class="language-bash">cd ~/open_manipulator
+export RUN_ID=class01
+./isaaclab/pen_auto.sh convert
+./isaaclab/pen_auto.sh vla
+./isaaclab/pen_auto.sh sim
+</code></pre>
+<p><code>isaaclab/agents/class01/</code> 아래의 <code>bundle/</code>과 <code>vla/best/</code>를 함께 보관하고 <code>vla_sim.json</code>의 <code>simulated_lift_success</code>를 확인합니다. <a href="04_RESULTS.html">1,000스텝 학습 결과</a>에서는 리프트에 실패했습니다.</p>
+<h2>기존 실물 데이터로 연결 시험하기</h2>
 <p><strong>처음에는 아래 한 명령으로 전체 과정을 실행합니다.</strong> 환경 확인 → 데이터 변환 → 사전학습 추론 → 2-step 학습 → 저장한 모델 재로드 → Isaac 실행을 순서대로 진행합니다. 직접 경로 변수를 여러 개 설정할 필요가 없습니다.</p>
 <h2>6.1. 무엇을 켜야 하나요?</h2>
 <p>이 실습은 저장된 실제 시연과 Isaac의 가상 로봇을 사용합니다. 호스트 터미널에서 실행합니다. 실물 로봇, USB 카메라, Leader, Docker의 ROS launch는 필요하지 않습니다. 이 명령은 실물 로봇에 명령하지 않습니다.</p>
-<p>이 PC에는 원본 <code>isaaclab/datasets/real_pen_001.hdf5</code>, <code>~/isaacsim</code>, <code>~/IsaacLab</code>이 준비돼 있습니다. 다른 PC에서는 <a href="07_LESSON_PLAN.html">7장 준비 확인</a>을 먼저 진행합니다.</p>
+<p>원본 <code>isaaclab/datasets/real_pen_001.hdf5</code>는 별도 준비가 필요합니다. <a href="07_LESSON_PLAN.html">7장 준비 확인</a>을 먼저 진행합니다.</p>
 <h2>6.2. 그대로 실행할 명령</h2>
 <pre><code class="language-bash">cd ~/open_manipulator
 ./vla/run.sh lesson --viz kit

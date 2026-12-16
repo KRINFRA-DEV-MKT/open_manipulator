@@ -1,23 +1,34 @@
 # OMX-AI 실행 매뉴얼
 
-교재 「NVIDIA Omniverse & Physical AI」 7.8절(실물로 확장하기: OMX-AI)과 함께 보는 저장소 문서입니다. 기준일은 2026-12-07입니다.
+교재 「NVIDIA Omniverse & Physical AI」 7.8절(실물로 확장하기: OMX-AI)과 함께 보는 저장소 문서입니다. 기준일은 2026-12-16입니다.
+
+## 교육장 실습 순서
+
+[LAUNCH.md](../LAUNCH.md)의 실행 순서에 맞춰 실습 경로를 고르세요. 교육장에서는 강사 `0`, 교육생 `1`~`10`의 좌석별 ROS 도메인을 사용합니다.
+
+| 목표 | 진행 순서 |
+|---|---|
+| 장비 연결 | [1장](01_SYSTEM.md)에서 도메인 확인 → Docker·USB 설정 → 통합 또는 단독 실행 → 카메라 확인 |
+| 실물 없이 펜 들기 | [2장](02_SIMULATION.md)에서 배포 IL 실행 → BC와 BC+PPO 비교 → 자동 시연·재학습 → 리플레이 |
+| 직접 시연하기 | Leader 실행 → [2장](02_SIMULATION.md)에서 가상 시연 녹화 또는 [3장](03_REAL_DATA.md)에서 Follower와 실물 영상 녹화 |
+| 결과 해석 | [4장](04_RESULTS.md)에서 실험별 성공 기준 확인 → [5장](05_RL_REFERENCE.md)에서 PPO 보정 비교 |
 
 ## 교재 7.8절과 함께 볼 때
 
-| 교재 | 저장소 문서 | 상태 (2026-12-07) |
+| 교재 | 저장소 문서 | 상태 (2026-12-16) |
 |---|---|---|
 | 7.8.1 Clone과 실행 환경 | [LAUNCH.md](../LAUNCH.md) Docker·도메인, [1장 시스템 구성](01_SYSTEM.md) | 이 PC에서 확인 |
 | 7.8.2 USB 인식 | [LAUNCH.md](../LAUNCH.md) USB 포트 식별 | 장비마다 ID가 다름 |
 | 7.8.3 원격조작과 펜 들기 | [LAUNCH.md](../LAUNCH.md) Teleoperation | 10회 중 10회 성공 (로봇 1대) |
-| 7.8.4 카메라 | [1장](01_SYSTEM.md) 마지막 문단 | 이 PC에서 확인 |
+| 7.8.4 카메라 | [1장 카메라 설정](01_SYSTEM.md) | 이 PC에서 확인 |
 | 7.8.5~7.8.6 Isaac Sim·OmniGraph | [LAUNCH.md](../LAUNCH.md) Isaac Sim 명령 전달 | 이 PC에서 확인 |
-| 7.8.7 Isaac Lab 기록·재생 | [2장](02_SIMULATION.md), [Isaac Lab 가이드](../isaaclab/README.md) | 강사 시연 |
+| 7.8.7 Isaac Lab 기록·재생 | [2장](02_SIMULATION.md), [Isaac Lab 가이드](../isaaclab/README.md) | 배포 모델 실행 및 자동 시연 |
 | 7.8.8 실물 녹화와 재생으로 펜 들기 | [3장 실물 시연](03_REAL_DATA.md) | **수업 목표**. 재생 성공 (로봇 1대) |
 | 7.8.9 VLA 모방학습 | [11장 실물 배포 시험 기록](11_REAL_DEPLOY_TRIAL.md), [4장 결과](04_RESULTS.md) | 학습 완료, 실물 자율 파지 **미확인** |
 
-수업 실습은 녹화 재생까지입니다. 5장 이후는 강사용·참고용입니다.
+실물 실습의 목표는 녹화와 재생입니다. 가상 실습은 교육용 IL·RL 체크포인트로 진행합니다.
 
-## 전체 문서
+## 선택 실습 — 기존 실물 데이터로 VLA 연결 시험
 
 VLA 연결 시험(실물 로봇 없이 저장된 시연으로 변환·추론·학습·Isaac 실행)은 아래 명령 하나로 실행합니다.
 
@@ -38,17 +49,17 @@ cd ~/open_manipulator
 | 학습한 모델을 실물에 시험할 때 | [11. 실물 배포 시험 기록](11_REAL_DEPLOY_TRIAL.md) | 실행 순서, 알려진 한계, 시험·실패 기록표 |
 | 이전 실험 기록을 볼 때 | [12. Reference](12_REFERENCE.md) | Codex 작업 중 읽어도 되는 기록, 실패 기록, 옛 버전 구분 |
 
-## 앞 단계가 필요하면
+## 기본 실습 자료
 
 - [1. 시스템 구성](01_SYSTEM.md): OMX, ROS, 카메라, Isaac의 연결.
 - [2. 가상 시연 수집·재생](02_SIMULATION.md): 시뮬레이션에서 기록하고 재생하기.
 - [3. 실물 시연 수집](03_REAL_DATA.md): 실제 영상·관절·목표각 저장.
 - [4. 기존 결과와 한계](04_RESULTS.md): 이전 실험 결과 확인.
-- [5. 강화학습으로 보정하기](05_RL_REFERENCE.md): PPO 보정 구조와 시험 결과. 성능 향상은 확인하지 못했습니다(읽는 용도).
+- [5. 강화학습으로 보정하기](05_RL_REFERENCE.md): PPO 보정 구조와 시험 결과. 같은 초기 조건에서 두 정책을 실행합니다.
 
 브라우저에서는 [HTML 목차](html/index.html), 인쇄할 때는 [전체 실행 매뉴얼](html/book.html)을 사용합니다. Markdown을 수정한 뒤 `python3 docs/build_html.py`로 HTML을 다시 생성합니다.
 
-원본 데이터·모델과 `vla/lessons/`의 새 실행 결과는 Git에 포함되지 않습니다. 다른 PC에서는 7장의 준비 파일을 먼저 확인합니다. 문서에 보관한 실행 예제에는 단계별 로그와 JSON이 있으며 모델·데이터 전체를 포함하지 않습니다.
+[교육용 IL·RL 체크포인트](../isaaclab/checkpoints/README.md)는 저장소에 포함됩니다. 자동 학습 중간 결과와 실물 VLA 원본 데이터·모델, `vla/lessons/`의 새 실행 결과는 Git에 포함되지 않습니다. 다른 PC에서는 7장의 준비 파일을 먼저 확인합니다. 문서에 보관한 실행 예제에는 단계별 로그와 JSON이 있으며 모델·데이터 전체를 포함하지 않습니다.
 
 6장의 VLA는 연결 시험 모델입니다. 성공 시연 46개로 학습한 `pen_class_001`의 결과와 실물 시험 절차는 [11장](11_REAL_DEPLOY_TRIAL.md)에 있으며, 실제 VLA 파지 성공은 아직 확인하지 못했습니다. LeIsaac OMX 포팅·GR00T 학습은 포함하지 않습니다. 상세 개발 정보는 [vla/README.md](../vla/README.md)를 참고합니다.
 
