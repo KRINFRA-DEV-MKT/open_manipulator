@@ -419,3 +419,89 @@ DATASET=isaaclab/agents/class01/pen.hdf5
 ```
 
 `actions` 리플레이는 관절 재현 오차를 확인하는 용도입니다. 학습한 정책의 리프트 성공률은 위의 정책 평가 명령으로 확인하세요.
+
+## 교육용 IL·RL 체크포인트로 바로 실행하기
+
+재학습이나 원본 시연 파일 없이 실행할 수 있습니다. **교육생은 먼저 가상 환경에서 두 정책을 비교하고, 실물에서는 IL의 이동 없는 검사부터 진행합니다.** 두 모델 모두 가상 시연으로 학습했으며 실물 파지 성공은 검증하지 않았습니다.
+
+| 모델 | Isaac Lab | 실제 Follower |
+| --- | --- | --- |
+| `pen_il.pt` | IL 단독 실행 | 손목 영상으로 추론, 이동 전 검사 및 실행 지원 |
+| `pen_rl.pt` | 내장된 IL과 IL+PPO 비교 | 현재 `deploy`는 PPO 보정을 지원하지 않음 |
+
+### 1. 호스트에서 파일 확인 및 가상 실행
+
+저장소 루트에서 실행합니다. 아래 명령은 실물 로봇에 명령을 보내지 않습니다.
+
+```bash
+cd ~/open_manipulator
+(cd isaaclab/checkpoints && sha256sum -c SHA256SUMS)
+```
+
+네 파일이 모두 `OK`인지 확인하세요. `config.json`과 `pen_il_reference.h5`는 IL 학습 시연 12개의 시작 자세와 목표각 범위를 읽는 데 사용합니다. 이 HDF5에는 영상이 없어 재학습이나 리플레이에는 원본 시연이 필요합니다.
+
+**IL로 펜 들기** — 교육용 모델을 한 번 실행합니다.
+
+```bash
+./isaaclab/run.sh policy --checkpoint isaaclab/checkpoints/pen_il.pt \
+  --usd open_manipulator_description/urdf/omx_f/omx_f/omx_f.usda \
+  --pen_usd monami_153.usda --episodes 1 --seed 3000 --viz kit
+```
+
+**RL 보정 비교** — 같은 초기 상태에서 `BC`와 `BC+PPO`가 차례로 실행됩니다. 터미널의 `success`, `height`, `return`을 비교하세요.
+
+```bash
+./isaaclab/run.sh rl --mode evaluate --checkpoint isaaclab/checkpoints/pen_rl.pt \
+  --usd open_manipulator_description/urdf/omx_f/omx_f/omx_f.usda \
+  --pen_usd monami_153.usda --eval_episodes 1 --eval_seed 2000 --viz kit
+```
+
+### 2. 실물 IL 실습 준비
+
+1. Leader와 통합 Teleoperation을 종료합니다. 컨테이너에서 [Follower만 실행](#follower만-실행) 절의 `omx_f_follower_ai.launch.py`만 유지합니다.
+2. 같은 카메라를 사용하는 USB 카메라 노드와 `deploy-view`를 종료합니다. 아래 `/dev/video4`는 실제 손목 카메라 번호로 바꾸세요.
+3. 호스트와 컨테이너의 도메인이 같은지 확인합니다. 강사는 `0`, 교육생은 자리 번호 `1`~`10`입니다. 호스트에서 다음 명령을 실행합니다.
+
+```bash
+cd ~/open_manipulator
+source /opt/ros/jazzy/setup.bash
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+echo "$ROS_DOMAIN_ID"
+ros2 topic info /leader/joint_trajectory --verbose
+ros2 topic echo /joint_states --once
+```
+
+자기 자리의 Follower가 명령을 구독하고, 다른 명령 발행자가 없으며, 관절 상태가 수신될 때만 진행하세요. 도메인이 비어 있거나 다르면 [교육장 실습 전 확인 사항](#교육장-실습-전-확인-사항)을 먼저 적용합니다.
+
+### 3. 이동 없이 시작 자세와 IL 추론 확인
+
+아래 Bash 배열은 이후 명령에 공통으로 쓰므로 같은 호스트 터미널에서 순서대로 실행하세요. `--viz kit`은 실측 관절과 카메라를 표시합니다. 실물 이동 여부는 `--execute`가 결정합니다.
+
+```bash
+IL_DEPLOY=(
+  ./isaaclab/run.sh deploy
+  --checkpoint isaaclab/checkpoints/pen_il.pt
+  --reference_dataset isaaclab/checkpoints/pen_il_reference.h5
+  --camera /dev/video4 --viz kit
+)
+
+# 현재 자세에서 학습 시작 자세까지의 정렬만 미리 확인
+"${IL_DEPLOY[@]}" --align_start
+
+# 현재 손목 영상과 관절 상태로 추론하고 경로 검사
+"${IL_DEPLOY[@]}"
+```
+
+첫 명령은 자세를 바꾸지 않습니다. 두 번째 명령에서 시작 자세 차이로 중단되면 강사와 함께 자세를 확인하고 다시 검사하세요. 검사 기준을 완화하거나 실패한 계획을 실행하지 마세요. 결과는 호스트의 `isaaclab/deployments/` 아래 실행별 폴더에 저장됩니다.
+
+### 4. 실제 Follower로 IL 실행하기 (강사 감독)
+
+**아래 명령은 팔과 그리퍼를 실제로 움직입니다.** 학습 장면의 펜 중심은 베이스 기준 XY `(0.24, 0) m` 부근이며 위치 변화는 ±4 mm였습니다. 작업면 높이, 카메라 방향, 펜 위치와 이동 공간을 확인하세요. 이 정책은 시작 영상에서 전체 동작을 예측하며 이동 중 충돌 회피나 미끄러짐 보정을 하지 않습니다.
+
+이동 없는 검사를 통과한 상태에서 시작 자세를 유지하고, 주변 사람이 팔의 동작 범위에서 벗어난 뒤 정지 수단을 확보한 경우에만 별도로 실행하세요. 아래 명령은 새 관측으로 다시 추론합니다.
+
+```bash
+"${IL_DEPLOY[@]}" --speed 0.30 --gripper_speed 0.20 --execute
+```
+
+자동 정렬까지 필요한 경우 [실물 배포 가이드](isaaclab/PEN_LIFT_Deploy.md)의 정렬 절차를 참고하세요. `--align_start`와 `--execute`를 함께 사용하면 정렬 후 정책 실행까지 이어집니다. 교육장에서는 해당 가이드의 도메인 예시 대신 좌석별 ID를 사용합니다.

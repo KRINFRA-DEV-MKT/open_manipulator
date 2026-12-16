@@ -6,3 +6,4 @@ deployments/
 *.h5
 __pycache__/
 .deps/
+!/checkpoints/pen_il_reference.h5
